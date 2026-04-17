@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudan Sky & Stay | حجز طيران وفنادق - بوابتك لاكتشاف السودان والعالم</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Tajawal', 'sans-serif'] },
+                    colors: {
+                        primary: '#003580',
+                        secondary: '#feba02',
+                        success: '#008009',
+                        sudanGreen: '#008f5d',
+                        sudanRed: '#d21034',
+                        dark: '#1a1a1a'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { font-family: 'Tajawal', sans-serif; background-color: #f5f7fa; overflow-x: hidden; }
+        
+        .hero-section {
+            background-image: linear-gradient(rgba(0,53,128,0.7), rgba(0,53,128,0.4)), url('https://images.unsplash.com/photo-1516815231560-8f41ec531527?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            height: 550px;
+            position: relative;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideIn { from { transform: translateX(-20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        .animate-slide-in { animation: slideIn 0.3s ease-out forwards; }
+        
+        /* Card Hover Effects */
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.15); }
+        
+        /* Map Container */
+        #map-container { height: 400px; width: 100%; border-radius: 0.75rem; z-index: 1; }
+        
+        /* Payment Badge Styles */
+        .payment-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .payment-local { background: #dcfce7; color: #166534; }
+        .payment-intl { background: #dbeafe; color: #1e40af; }
+        
+        /* City Tag Styles */
+        .city-tag { display: inline-block; padding: 4px 12px; margin: 2px; background: #f1f5f9; border-radius: 20px; font-size: 0.8rem; cursor: pointer; transition: 0.2s; }
+        .city-tag:hover, .city-tag.active { background: #003580; color: white; }
+        
+        /* Google Button */
+        .google-btn { 
+            background: white; border: 1px solid #dadce0; border-radius: 8px; 
+            padding: 10px 20px; display: flex; align-items: center; gap: 10px;
+            font-weight: 500; cursor: pointer; transition: 0.2s; width: 100%;
+        }
+        .google-btn:hover { box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+        
+        /* Floating Elements */
+        .floating-badge { animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        
+        /* Form Transition */
+        .form-section { display: none; }
+        .form-section.active { display: block; animation: fadeIn 0.3s ease-out; }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Top Utility Bar -->
+    <div class="bg-primary text-white text-xs py-2 px-4">
+        <div class="container mx-auto flex flex-wrap justify-between items-center gap-2">
+            <div class="flex flex-wrap gap-4 items-center">
+                <span><i class="far fa-clock ml-1"></i> <span id="clock">--:--</span></span>
+                <span class="hidden sm:inline"><i class="fas fa-cloud-sun ml-1"></i> الخرطوم: 34°C ☀️</span>
+                <span class="hidden md:inline"><i class="fas fa-coins ml-1"></i> USD: 1 = <span id="usd-rate">600</span> SDG</span>
+            </div>
+            <div class="flex flex-wrap gap-4 items-center">
+                <button onclick="toggleLanguage()" class="hover:text-secondary transition"><i class="fas fa-globe ml-1"></i> EN/AR</button>
+                <a href="#" class="hover:text-secondary hidden sm:inline">مركز المساعدة</a>
+                <a href="#" class="hover:text-secondary">تتبع حجزي</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="window.scrollTo(0,0)">
+                <div class="w-10 h-10 bg-gradient-to-br from-sudanGreen to-primary rounded-lg flex items-center justify-center text-white">
+                    <i class="fas fa-plane-departure text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold text-primary leading-none">SUDAN SKY</h1>
+                    <span class="text-[10px] text-gray-500 font-bold tracking-wider">& STAY</span>
+                </div>
+            </div>
+            
+            <div class="hidden lg:flex items-center gap-6 font-medium text-gray-600">
+                <a href="#" class="text-primary font-bold border-b-2 border-primary pb-1">الرئيسية</a>
+                <a href="#internal-trips" class="hover:text-primary transition flex items-center gap-1"><i class="fas fa-bus"></i> رحلات داخلية</a>
+                <a href="#international" class="hover:text-primary transition flex items-center gap-1"><i class="fas fa-globe-africa"></i> رحلات دولية</a>
+                <a href="#hotels" class="hover:text-primary transition flex items-center gap-1"><i class="fas fa-hotel"></i> فنادق</a>
+                <a href="#explore" class="hover:text-primary transition flex items-center gap-1"><i class="fas fa-map-marked-alt"></i> استكشف السودان</a>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="authBtn" class="flex items-center gap-2 text-gray-600 hover:text-primary font-medium text-sm px-3 py-2 rounded-lg hover:bg-gray-100 transition" onclick="openAuthModal()">
+                    <i class="fas fa-user"></i> <span id="authText">دخول / حساب جديد</span>
+                </button>
+                <button class="lg:hidden text-gray-600 text-xl" onclick="toggleMobileMenu()"><i class="fas fa-bars"></i></button>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="hidden lg:hidden bg-white border-t border-gray-100 py-3 px-4">
+            <div class="flex flex-col gap-3">
+                <a href="#internal-trips" class="py-2 border-b border-gray-100">🚌 رحلات داخلية</a>
+                <a href="#international" class="py-2 border-b border-gray-100">✈️ رحلات دولية</a>
+                <a href="#hotels" class="py-2 border-b border-gray-100">🏨 فنادق</a>
+                <a href="#explore" class="py-2">🗺️ استكشف السودان</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section with Smart Search -->
+    <header class="hero-section flex items-center justify-center relative">
+        <div class="container mx-auto px-4 relative z-10 w-full max-w-6xl -mb-32">
+            <h2 class="text-3xl md:text-4xl font-bold text-white mb-3 text-center drop-shadow-lg">✈️ بوابتك لاكتشاف السودان والعالم</h2>
+            <p class="text-white/90 text-center mb-6 max-w-2xl mx-auto">نقدم لك تجربة سفر فريدة من نوعها مع أغطية شاملة لكل مدن السودان من الشرق إلى الغرب ومن الشمال إلى الجنوب</p>
+            
+            <!-- Smart Search Box -->
+            <div class="bg-white/95 backdrop-blur-sm p-2 rounded-2xl shadow-2xl border-2 border-secondary/30">
+                <!-- Smart Tabs -->
+                <div class="flex flex-wrap gap-1 p-1.5 bg-gray-100 rounded-xl mb-3">
+                    <button onclick="setSearchMode('all')" id="tab-all" class="tab-btn flex-1 min-w-[100px] py-2.5 rounded-lg font-bold text-primary bg-white shadow-sm flex items-center justify-center gap-1.5 text-sm transition">
+                        <i class="fas fa-search"></i> بحث شامل
+                    </button>
+                    <button onclick="setSearchMode('flights')" id="tab-flights" class="tab-btn flex-1 min-w-[100px] py-2.5 rounded-lg font-bold text-gray-500 hover:bg-gray-50 flex items-center justify-center gap-1.5 text-sm transition">
+                        <i class="fas fa-plane"></i> طيران
+                    </button>
+                    <button onclick="setSearchMode('bus')" id="tab-bus" class="tab-btn flex-1 min-w-[100px] py-2.5 rounded-lg font-bold text-gray-500 hover:bg-gray-50 flex items-center justify-center gap-1.5 text-sm transition">
+                        <i class="fas fa-bus"></i> رحلات برية
+                    </button>
+                    <button onclick="setSearchMode('hotels')" id="tab-hotels" class="tab-btn flex-1 min-w-[100px] py-2.5 rounded-lg font-bold text-gray-500 hover:bg-gray-50 flex items-center justify-center gap-1.5 text-sm transition">
+                        <i class="fas fa-bed"></i> فنادق
+                    </button>
+                </div>
+
+                <!-- Dynamic Search Inputs -->
+                <div class="p-3 grid grid-cols-2 md:grid-cols-12 gap-2 md:gap-3">
+                    <div class="col-span-2 md:col-span-3 relative">
+                        <label class="block text-[10px] font-bold text-gray-500 mb-1 px-1">من</label>
+                        <div class="relative">
+                            <i class="fas fa-map-marker-alt absolute right-3 top-3 text-gray-400 text-sm"></i>
+                            <input type="text" id="searchFrom" list="allCitiesList" placeholder="مدينة المغادرة" class="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 pr-9 pl-3 text-sm font-medium text-gray-700 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+                        </div>
+                    </div>
+                    
+                    <div class="col-span-2 md:col-span-3 relative">
+                        <label class="block text-[10px] font-bold text-gray-500 mb-1 px-1">إلى</label>
+                        <div class="relative">
+                            <i class="fas fa-location-arrow absolute right-3 top-3 text-gray-400 text-sm"></i>
+                            <input type="text" id="searchTo" list="allCitiesList" placeholder="الوجهة" class="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 pr-9 pl-3 text-sm font-medium text-gray-700 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+                        </div>
+                    </div>
+                    
+                    <div class="col-span-1 md:col-span-2">
+                        <label class="block text-[10px] font-bold text-gray-500 mb-1 px-1">تاريخ</label>
+                        <input type="date" class="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 px-3 text-sm font-medium text-gray-700 focus:ring-2 focus:ring-primary outline-none">
+                    </div>
+                    
+                    <div class="col-span-1 md:col-span-2">
+                        <label class="block text-[10px] font-bold text-gray-500 mb-1 px-1">الركاب</label>
+                        <select class="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 px-3 text-sm font-medium text-gray-700 focus:ring-2 focus:ring-primary outline-none">
+                            <option>1 شخص</option>
+                            <option>2 أشخاص</option>
+                            <option>عائلة</option>
+                            <option>مجموعة</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-span-2 md:col-span-2 flex items-end">
+                        <button onclick="performSmartSearch()" class="w-full bg-gradient-to-r from-primary to-blue-700 hover:from-blue-800 hover:to-blue-900 text-white py-2.5 rounded-xl font-bold text-sm shadow-lg transition transform active:scale-95 flex items-center justify-center gap-2">
+                            <i class="fas fa-search"></i> <span class="hidden sm:inline">ابحث</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Quick City Tags -->
+                <div class="px-3 pb-2 pt-1 flex flex-wrap gap-1.5">
+                    <span class="text-[10px] text-gray-400 ml-2">شائع:</span>
+                    <span class="city-tag active" onclick="quickSearch('Khartoum', 'PortSudan')">الخرطوم → بورتسودان</span>
+                    <span class="city-tag" onclick="quickSearch('Khartoum', 'Halayeb')">→ حلايب</span>
+                    <span class="city-tag" onclick="quickSearch('Khartoum', 'Tokar')">→ طوكر</span>
+                    <span class="city-tag" onclick="quickSearch('Khartoum', 'Geneina')">→ الجنينة</span>
+                    <span class="city-tag" onclick="quickSearch('Khartoum', 'Jeddah')">✈️ جدة</span>
+                    <span class="city-tag" onclick="quickSearch('Khartoum', 'Cairo')">✈️ القاهرة</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Comprehensive Cities Datalist -->
+    <datalist id="allCitiesList">
+        <optgroup label="🇸 السودان - البحر الأحمر والشرق">
+            <option value="PortSudan">بورتسودان - البحر الأحمر</option>
+            <option value="Tokar">طوكر - البحر الأحمر 🌴</option>
+            <option value="Halayeb">حلايب - مثلث حلايب 🏖️</option>
+            <option value="Shalateen">شلاتين - مناطق حدودية 🏜️</option>
+            <option value="Suakin">سواكن - البحر الأحمر 🏛️</option>
+            <option value="Sinkat">سنكات - البحر الأحمر</option>
+            <option value="Haya">هيا - البحر الأحمر</option>
+            <option value="Kassala">كسلا - كسلا 🏔️</option>
+            <option value="Hamashkoreib">حماشكوريب - كسلا</option>
+            <option value="Aroma">أروما - كسلا</option>
+            <option value="Gedaref">القضارف - القضارف 🌾</option>
+            <option value="Al-Faw">الفو - القضارف</option>
+            <option value="Al-Hawata">الحواطة - القضارف</option>
+        </optgroup>
+        <optgroup label="🇸🇩 السودان - الوسط والخرطوم">
+            <option value="Khartoum">الخرطوم - الخرطوم 🏙️</option>
+            <option value="Omdurman">أم درمان - الخرطوم 🕌</option>
+            <option value="KhartoumNorth">الخرطوم بحري - الخرطوم</option>
+            <option value="SharqAlNil">شرق النيل - الخرطوم</option>
+            <option value="WadMadani">ود مدني - الجزيرة 🌊</option>
+            <option value="Al-Kamleen">الكاملين - الجزيرة</option>
+            <option value="Al-Managil">المناقل - الجزيرة</option>
+            <option value="Al-Hasaheesa">الحصاحيصا - الجزيرة</option>
+            <option value="Sennar">سنار - سنار 🏭</option>
+            <option value="Singa">سنجة - سنار</option>
+            <option value="Ad-Damazin">الدمازين - النيل الأزرق 💧</option>
+            <option value="Ar-Rusayris">الروصيرص - النيل الأزرق</option>
+            <option value="Kurumuk">كرومك - النيل الأزرق</option>
+        </optgroup>
+        <optgroup label="🇸🇩 السودان - الشمال والنيل">
+            <option value="Dongola">دنقلا - الشمالية 🏜️</option>
+            <option value="WadiHalfa">وادي حلفا - الشمالية</option>
+            <option value="Merowe">مروي - الشمالية ⛰️</option>
+            <option value="Karima">كريمة - الشمالية</option>
+            <option value="AbuHamad">أبو حمد - نهر النيل 🐫</option>
+            <option value="Atbara">عطبرة - نهر النيل 🚂</option>
+            <option value="Shendi">شندي - نهر النيل</option>
+            <option value="EdDueim">الدويم - النيل الأبيض</option>
+            <option value="Kosti">كوستي - النيل الأبيض 🚢</option>
+            <option value="Rabak">ربك - النيل الأبيض</option>
+        </optgroup>
+        <optgroup label="🇸🇩 السودان - دارفور وكردفان">
+            <option value="ElFasher">الفاشر - شمال دارفور 🏔️</option>
+            <option value="Kutum">كتم - شمال دارفور</option>
+            <option value="Nyala">نيالا - جنوب دارفور</option>
+            <option value="Kas">كاس - جنوب دارفور</option>
+            <option value="Geneina">الجنينة - غرب دارفور 🌍</option>
+            <option value="Zalingei">زالنجي - وسط دارفور</option>
+            <option value="ElObeid">الأبيض - شمال كردفان 🐪</option>
+            <option value="UmmRuwaba">أم روابة - شمال كردفان</option>
+            <option value="ElNahud">النهود - غرب كردفان</option>
+            <option value="Babanusa">بابنوسة - غرب كردفان</option>
+            <option value="Kadugli">كادقلي - جنوب كردفان 🌳</option>
+            <option value="Dilling">الدلنج - جنوب كردفان</option>
+        </optgroup>
+        <optgroup label="🌍 وجهات دولية">
+            <option value="Jeddah">جدة - السعودية ✈️</option>
+            <option value="Riyadh">الرياض - السعودية</option>
+            <option value="Cairo">القاهرة - مصر 🇪</option>
+            <option value="Dubai">دبي - الإمارات 🇦🇪</option>
+            <option value="AbuDhabi">أبوظبي - الإمارات</option>
+            <option value="Doha">الدوحة - قطر</option>
+            <option value="Amman">عمان - الأردن</option>
+            <option value="Istanbul">اسطنبول - تركيا</option>
+        </optgroup>
+    </datalist>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 pt-40 pb-16 min-h-screen">
+        
+        <!-- Interactive Sudan Map Section -->
+        <section id="explore" class="mb-16">
+            <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100">
+                <div class="p-5 border-b border-gray-100 flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                        <h3 class="font-bold text-xl text-primary flex items-center gap-2">
+                            <i class="fas fa-map-marked-alt"></i> خريطة السودان التفاعلية
+                        </h3>
+                        <p class="text-sm text-gray-500 mt-1">اضغط على أي مدينة لاستكشاف الفنادق والرحلات المتاحة</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="px-3 py-1.5 text-xs bg-gray-100 rounded-lg hover:bg-gray-200 transition"><i class="fas fa-plus"></i></button>
+                        <button class="px-3 py-1.5 text-xs bg-gray-100 rounded-lg hover:bg-gray-200 transition"><i class="fas fa-minus"></i></button>
+                        <button class="px-3 py-1.5 text-xs bg-primary text-white rounded-lg hover:bg-blue-800 transition"><i class="fas fa-location-crosshairs"></i> مركزي</button>
+                    </div>
+                </div>
+                <div id="map-container" class="bg-gray-100"></div>
+                <div class="p-4 bg-gray-50 flex flex-wrap gap-2 justify-center">
+                    <span class="text-xs text-gray-500">المدن المتاحة:</span>
+                    <span class="city-tag" onclick="focusCity('PortSudan')">بورتسودان</span>
+                    <span class="city-tag" onclick="focusCity('Tokar')">طوكر</span>
+                    <span class="city-tag" onclick="focusCity('Halayeb')">حلايب</span>
+                    <span class="city-tag" onclick="focusCity('Kassala')">كسلا</span>
+                    <span class="city-tag" onclick="focusCity('Khartoum')">الخرطوم</span>
+                    <span class="city-tag" onclick="focusCity('ElFasher')">الفاشر</span>
+                    <span class="city-tag" onclick="focusCity('Geneina')">الجنينة</span>
+                    <span class="city-tag" onclick="focusCity('Dongola')">دنقلا</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Internal Trips Section -->
+        <section id="internal-trips" class="mb-16">
+            <div class="flex flex-wrap justify-between items-end mb-6 gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fas fa-bus text-sudanGreen"></i> رحلات برية داخلية
+                    </h2>
+                    <p class="text-gray-500 text-sm mt-1">تغطية شاملة لكل مدن السودان من طوكر إلى حلايب وشلاتين</p>
+                </div>
+                <div class="flex gap-2">
+                    <span class="payment-badge payment-local"><i class="fas fa-mobile-alt"></i> بنكك</span>
+                    <span class="payment-badge payment-local"><i class="fas fa-wallet"></i> فوري</span>
+                    <span class="payment-badge payment-local"><i class="fas fa-money-bill"></i> كاش</span>
+                </div>
+            </div>
+            
+            <div id="internal-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Cards injected by JS -->
+            </div>
+            
+            <div class="text-center mt-8">
+                <button class="px-6 py-2.5 border-2 border-primary text-primary rounded-xl font-bold hover:bg-primary hover:text-white transition flex items-center gap-2 mx-auto">
+                    عرض كل المدن <i class="fas fa-arrow-left"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- International Trips Section -->
+        <section id="international" class="mb-16 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-3xl p-6 md:p-8">
+            <div class="flex flex-wrap justify-between items-end mb-6 gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fas fa-globe-africa text-primary"></i> رحلات خارجية (بالدولار)
+                    </h2>
+                    <p class="text-gray-500 text-sm mt-1">حجز آمن عبر بوابات الدفع الدولية</p>
+                </div>
+                <div class="flex gap-2">
+                    <span class="payment-badge payment-intl"><i class="fab fa-cc-visa"></i> Visa</span>
+                    <span class="payment-badge payment-intl"><i class="fab fa-cc-mastercard"></i> MasterCard</span>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- International Cards -->
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden card-hover border border-gray-100">
+                    <div class="relative h-40">
+                        <img src="https://images.unsplash.com/photo-1512453979798-5ea90b7cadc9?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover" alt="Jeddah">
+                        <div class="absolute top-3 right-3 bg-white/90 px-2 py-1 rounded-lg text-xs font-bold shadow">
+                            <i class="fas fa-plane text-primary"></i> مباشر
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex justify-between items-center mb-3">
+                            <div>
+                                <h4 class="font-bold text-lg">الخرطوم → جدة</h4>
+                                <p class="text-xs text-gray-500">طيران أديل / السعودية</p>
+                            </div>
+                            <div class="text-left">
+                                <div class="text-xl font-bold text-primary">$285 <span class="text-xs text-gray-400 font-normal">USD</span></div>
+                                <p class="text-[10px] text-gray-400">للفرد / ذهاب</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-gray-600 mb-3">
+                            <span><i class="far fa-clock text-gray-400"></i> 1س 50د</span>
+                            <span><i class="fas fa-suitcase-rolling text-gray-400"></i> 30 كجم</span>
+                            <span><i class="fas fa-utensils text-gray-400"></i> وجبة</span>
+                        </div>
+                        <button onclick="openPayment('الخرطوم → جدة', '$285 USD', 'international')" class="w-full bg-primary hover:bg-blue-800 text-white py-2.5 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2">
+                            احجز الآن <i class="fas fa-lock text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden card-hover border border-gray-100">
+                    <div class="relative h-40">
+                        <img src="https://images.unsplash.com/photo-1565019011521-baa66a66e6c9?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover" alt="Cairo">
+                        <div class="absolute top-3 right-3 bg-white/90 px-2 py-1 rounded-lg text-xs font-bold shadow">
+                            <i class="fas fa-plane text-primary"></i> مباشر
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex justify-between items-center mb-3">
+                            <div>
+                                <h4 class="font-bold text-lg">الخرطوم → القاهرة</h4>
+                                <p class="text-xs text-gray-500">مصر للطيران / بدر</p>
+                            </div>
+                            <div class="text-left">
+                                <div class="text-xl font-bold text-primary">$195 <span class="text-xs text-gray-400 font-normal">USD</span></div>
+                                <p class="text-[10px] text-gray-400">للفرد / ذهاب</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-gray-600 mb-3">
+                            <span><i class="far fa-clock text-gray-400"></i> 2س 30د</span>
+                            <span><i class="fas fa-suitcase-rolling text-gray-400"></i> 23 كجم</span>
+                            <span><i class="fas fa-utensils text-gray-400"></i> وجبة</span>
+                        </div>
+                        <button onclick="openPayment('الخرطوم → القاهرة', '$195 USD', 'international')" class="w-full bg-primary hover:bg-blue-800 text-white py-2.5 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2">
+                            احجز الآن <i class="fas fa-lock text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden card-hover border border-gray-100">
+                    <div class="relative h-40">
+                        <img src="https://images.unsplash.com/photo-1580838183181-610631b15a36?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover" alt="Dubai">
+                        <div class="absolute top-3 right-3 bg-white/90 px-2 py-1 rounded-lg text-xs font-bold shadow">
+                            <i class="fas fa-plane text-primary"></i> مباشر
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex justify-between items-center mb-3">
+                            <div>
+                                <h4 class="font-bold text-lg">بورتسودان → دبي</h4>
+                                <p class="text-xs text-gray-500">طيران الإمارات</p>
+                            </div>
+                            <div class="text-left">
+                                <div class="text-xl font-bold text-primary">$420 <span class="text-xs text-gray-400 font-normal">USD</span></div>
+                                <p class="text-[10px] text-gray-400">للفرد / ذهاب</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-gray-600 mb-3">
+                            <span><i class="far fa-clock text-gray-400"></i> 3س 15د</span>
+                            <span><i class="fas fa-suitcase-rolling text-gray-400"></i> 30 كجم</span>
+                            <span><i class="fas fa-utensils text-gray-400"></i> وجبة</span>
+                        </div>
+                        <button onclick="openPayment('بورتسودان → دبي', '$420 USD', 'international')" class="w-full bg-primary hover:bg-blue-800 text-white py-2.5 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2">
+                            احجز الآن <i class="fas fa-lock text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Hotels Section -->
+        <section id="hotels" class="mb-16">
+            <div class="flex justify-between items-end mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fas fa-hotel text-secondary"></i> فنادق مميزة
+                    </h2>
+                    <p class="text-gray-500 text-sm mt-1">في كل مدن السودان والوجهات الدولية</p>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Hotel Cards -->
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden card-hover border border-gray-100">
+                    <div class="relative h-36">
+                        <img src="https://images.unsplash.com/photo-1542296332-2e44a996aa0b?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" class="w-full h-full object-cover" alt="Corinthia">
+                        <div class="absolute bottom-2 right-2 bg-white/90 px-2 py-1 rounded text-xs font-bold">
+                            <i class="fas fa-star text-yellow-400"></i> 9.5
+                        </div>
+                    </div>
+                    <div class="p-3">
+                        <h4 class="font-bold text-sm">كورنثيا الخرطوم</h4>
+                        <p class="text-xs text-gray-500 mt-1">وسط المدينة • 5 نجوم</p>
+                        <div class="flex justify-between items-center mt-3">
+                            <span class="font-bold text-primary">150,000 <span class="text-xs text-gray-400">SDG</span></span>
+                            <button class="text-xs bg-primary text-white px-3 py-1.5 rounded-lg">تفاصيل</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden card-hover border border-gray-100">
+                    <div class="relative h-36">
+                        <img src="https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" class="w-full h-full object-cover" alt="Red Sea Resort">
+                        <div class="absolute bottom-2 right-2 bg-white/90 px-2 py-1 rounded text-xs font-bold">
+                            <i class="fas fa-star text-yellow-400"></i> 8.8
+                        </div>
+                    </div>
+                    <div class="p-3">
+                        <h4 class="font-bold text-sm">منتجع البحر الأحمر</h4>
+                        <p class="text-xs text-gray-500 mt-1">بورتسودان • شاطئ خاص</p>
+                        <div class="flex justify-between items-center mt-3">
+                            <span class="font-bold text-primary">45,000 <span class="text-xs text-gray-400">SDG</span></span>
+                            <button class="text-xs bg-primary text-white px-3 py-1.5 rounded-lg">تفاصيل</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden card-hover border border-gray-100">
+                    <div class="relative h-36">
+                        <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" class="w-full h-full object-cover" alt="Hilton Jeddah">
+                        <div class="absolute bottom-2 right-2 bg-white/90 px-2 py-1 rounded text-xs font-bold">
+                            <i class="fas fa-star text-yellow-400"></i> 9.2
+                        </div>
+                    </div>
+                    <div class="p-3">
+                        <h4 class="font-bold text-sm">هيلتون جدة الكورنيش</h4>
+                        <p class="text-xs text-gray-500 mt-1">جدة • إطلالة بحرية</p>
+                        <div class="flex justify-between items-center mt-3">
+                            <span class="font-bold text-primary">$180 <span class="text-xs text-gray-400">USD</span></span>
+                            <button class="text-xs bg-primary text-white px-3 py-1.5 rounded-lg">تفاصيل</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden card-hover border border-gray-100">
+                    <div class="relative h-36">
+                        <img src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" class="w-full h-full object-cover" alt="Tokar Hotel">
+                        <div class="absolute bottom-2 right-2 bg-white/90 px-2 py-1 rounded text-xs font-bold">
+                            <i class="fas fa-star text-yellow-400"></i> 8.5
+                        </div>
+                    </div>
+                    <div class="p-3">
+                        <h4 class="font-bold text-sm">فندق طوكر التراثي</h4>
+                        <p class="text-xs text-gray-500 mt-1">طوكر • تجربة تاريخية</p>
+                        <div class="flex justify-between items-center mt-3">
+                            <span class="font-bold text-primary">25,000 <span class="text-xs text-gray-400">SDG</span></span>
+                            <button class="text-xs bg-primary text-white px-3 py-1.5 rounded-lg">تفاصيل</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Extra Beautiful Features -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+            <div class="bg-gradient-to-br from-green-50 to-emerald-100 p-6 rounded-2xl border border-green-200 card-hover">
+                <div class="w-12 h-12 bg-green-500 rounded-xl flex items-center justify-center text-white mb-4 floating-badge">
+                    <i class="fas fa-gift text-xl"></i>
+                </div>
+                <h3 class="font-bold text-lg mb-2">عروض حصرية</h3>
+                <p class="text-sm text-gray-600 mb-4">خصومات تصل إلى 40% على الرحلات البرية لمناطق البحر الأحمر</p>
+                <button class="text-sm font-bold text-green-700 hover:text-green-900 transition">استكشف العروض →</button>
+            </div>
+            
+            <div class="bg-gradient-to-br from-blue-50 to-indigo-100 p-6 rounded-2xl border border-blue-200 card-hover">
+                <div class="w-12 h-12 bg-primary rounded-xl flex items-center justify-center text-white mb-4 floating-badge" style="animation-delay: 0.5s">
+                    <i class="fas fa-users text-xl"></i>
+                </div>
+                <h3 class="font-bold text-lg mb-2">مجتمع المسافرين</h3>
+                <p class="text-sm text-gray-600 mb-4">شارك تجاربك وصور رحلاتك واحصل على نقاط ولاء قابلة للاستبدال</p>
+                <button class="text-sm font-bold text-primary hover:text-blue-900 transition">انضم الآن →</button>
+            </div>
+            
+            <div class="bg-gradient-to-br from-amber-50 to-orange-100 p-6 rounded-2xl border border-amber-200 card-hover">
+                <div class="w-12 h-12 bg-secondary rounded-xl flex items-center justify-center text-white mb-4 floating-badge" style="animation-delay: 1s">
+                    <i class="fas fa-headset text-xl"></i>
+                </div>
+                <h3 class="font-bold text-lg mb-2">دعم 24/7</h3>
+                <p class="text-sm text-gray-600 mb-4">فريق دعم عربي متاح عبر الواتساب والمحادثة المباشرة للمساعدة الفورية</p>
+                <button class="text-sm font-bold text-amber-700 hover:text-amber-900 transition">تواصل معنا →</button>
+            </div>
+        </section>
+
+        <!-- Travel Blog Preview -->
+        <section class="mb-16">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                <i class="fas fa-newspaper text-sudanRed"></i> مدونة المسافر
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <article class="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 card-hover">
+                    <img src="https://images.unsplash.com/photo-1548018568-18c7c91983a6?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" class="w-full h-40 object-cover" alt="Halayeb">
+                    <div class="p-4">
+                        <span class="text-xs text-primary font-bold">دليل سفر</span>
+                        <h3 class="font-bold mt-2 mb-2">رحلة إلى مثلث حلايب: دليلك الشامل</h3>
+                        <p class="text-sm text-gray-500 line-clamp-2">اكتشف الشواطئ البكرية والتاريخ العريق في أقصى شرق السودان...</p>
+                        <a href="#" class="text-sm font-bold text-primary mt-3 inline-flex items-center gap-1">اقرأ المزيد <i class="fas fa-arrow-left text-xs"></i></a>
+                    </div>
+                </article>
+                <article class="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 card-hover">
+                    <img src="https://images.unsplash.com/photo-1599940824399-b87987ce179a?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" class="w-full h-40 object-cover" alt="Meroe">
+                    <div class="p-4">
+                        <span class="text-xs text-primary font-bold">ثقافة وتراث</span>
+                        <h3 class="font-bold mt-2 mb-2">أهرامات مروي: عجائب الدنيا المنسية</h3>
+                        <p class="text-sm text-gray-500 line-clamp-2">جولة افتراضية في مواقع التراث العالمي بشمال السودان...</p>
+                        <a href="#" class="text-sm font-bold text-primary mt-3 inline-flex items-center gap-1">اقرأ المزيد <i class="fas fa-arrow-left text-xs"></i></a>
+                    </div>
+                </article>
+                <article class="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 card-hover">
+                    <img src="https://images.unsplash.com/photo-1589553416260-f586c8f1514f?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" class="w-full h-40 object-cover" alt="Kassala">
+                    <div class="p-4">
+                        <span class="text-xs text-primary font-bold">نصائح سفر</span>
+                        <h3 class="font-bold mt-2 mb-2">أفضل وقت لزيارة كسلا وجبال التاكا</h3>
+                        <p class="text-sm text-gray-500 line-clamp-2">دليل موسمي لمغامرات التسلق والاستكشاف في شرق السودان...</p>
+                        <a href="#" class="text-sm font-bold text-primary mt-3 inline-flex items-center gap-1">اقرأ المزيد <i class="fas fa-arrow-left text-xs"></i></a>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-primary text-white pt-12 pb-6">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
+                <div class="col-span-2 md:col-span-1">
+                    <div class="flex items-center gap-2 mb-4">
+                        <div class="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-plane-departure"></i>
+                        </div>
+                        <span class="font-extrabold text-lg">SUDAN SKY & STAY</span>
+                    </div>
+                    <p class="text-blue-200 text-sm leading-relaxed mb-4">منصتك الأولى لحجز الطيران والفنادق والرحلات البرية في السودان والعالم. نغطي كل مدينة من طوكر إلى حلايب.</p>
+                    <div class="flex gap-3">
+                        <a href="https://www.facebook.com/share/1FT3YYhvuB/" class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center hover:bg-white/20 transition"><i class="fab fa-facebook-f"></i></a>
+                        <a href="tiktok.com/@123hassan548" class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center hover:bg-white/20 transition"><i class="fab fa-tiktok "></i></a>
+                        <a href="https://www.instagram.com/mustafeh026?igsh=dG9udDFhZ2FmbnY4" class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center hover:bg-white/20 transition"><i class="fab fa-instagram"></i></a>
+                        <a href="https://wa.me/249118944652" class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center hover:bg-white/20 transition"><i class="fab fa-whatsapp"></i></a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-4">الرحلات</h4>
+                    <ul class="space-y-2 text-sm text-blue-200">
+                        <li><a href="#" class="hover:text-white transition">رحلات داخلية</a></li>
+                        <li><a href="#" class="hover:text-white transition">رحلات دولية</a></li>
+                        <li><a href="#" class="hover:text-white transition">رحلات عمرة</a></li>
+                        <li><a href="#" class="hover:text-white transition">عروض الموسم</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-4">الدعم</h4>
+                    <ul class="space-y-2 text-sm text-blue-200">
+                        <li><a href="#" class="hover:text-white transition">مركز المساعدة</a></li>
+                        <li><a href="#" class="hover:text-white transition">سياسة الإلغاء</a></li>
+                        <li><a href="#" class="hover:text-white transition">الأسئلة الشائعة</a></li>
+                        <li><a href="#" class="hover:text-white transition">اتصل بنا</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-4">طرق الدفع</h4>
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-2 text-sm">
+                            <i class="fas fa-circle text-green-400 text-xs"></i>
+                            <span class="text-blue-200">محلي: بنكك، فوري، كاش</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-sm">
+                            <i class="fas fa-circle text-blue-400 text-xs"></i>
+                            <span class="text-blue-200">دولي: Visa، MasterCard</span>
+                        </div>
+                        <div class="flex gap-2 mt-2">
+                            <i class="fab fa-cc-visa text-2xl text-blue-200"></i>
+                            <i class="fab fa-cc-mastercard text-2xl text-blue-200"></i>
+                            <i class="fas fa-university text-2xl text-blue-200" title="بنكك"></i>
+                            <i class="fas fa-mobile-alt text-2xl text-blue-200" title="فوري"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-blue-800 pt-6 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-blue-300">
+                <p>&copy; 2026 Sudan Sky & Stay. جميع الحقوق محفوظة.</p>
+                <div class="flex flex-wrap justify-center gap-4">
+                    <a href="#" class="hover:text-white transition">الشروط والأحكام</a>
+                    <a href="#" class="hover:text-white transition">سياسة الخصوصية</a>
+                    <a href="#" class="hover:text-white transition">خريطة الموقع</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Auth Modal (Login & Signup) -->
+    <div id="authModal" class="fixed inset-0 bg-black/60 hidden z-[100] flex items-center justify-center backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md relative shadow-2xl animate-fade-in overflow-hidden">
+            <button onclick="closeModal('authModal')" class="absolute top-4 left-4 z-10 bg-gray-100 rounded-full p-2 hover:bg-gray-200 transition"><i class="fas fa-times"></i></button>
+            
+            <div class="p-6 md:p-8">
+                <div class="text-center mb-6">
+                    <div class="w-16 h-16 bg-gradient-to-br from-sudanGreen to-primary rounded-2xl flex items-center justify-center text-white mx-auto mb-4">
+                        <i class="fas fa-plane-departure text-2xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-800" id="authTitle">مرحباً بك في سافر</h2>
+                    <p class="text-gray-500 mt-2" id="authDesc">سجل دخولك لحجز رحلاتك، حفظ المفضلة، وتتبع حجوزاتك</p>
+                </div>
+                
+                <!-- Login Form -->
+                <div id="loginForm" class="form-section active">
+                    <button onclick="simulateGoogleLogin()" class="google-btn mb-4">
+                        <img src="https://www.svgrepo.com/show/475656/google-color.svg" width="20" alt="Google">
+                        <span>المتابعة باستخدام حساب Google</span>
+                    </button>
+                    
+                    <div class="relative my-6">
+                        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200"></div></div>
+                        <div class="relative flex justify-center text-xs"><span class="px-3 bg-white text-gray-500">أو سجل باستخدام البريد</span></div>
+                    </div>
+                    
+                    <form onsubmit="event.preventDefault(); handleEmailLogin();">
+                        <div class="space-y-3">
+                            <input type="email" placeholder="البريد الإلكتروني" required class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+                            <input type="password" placeholder="كلمة المرور" required class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+                        </div>
+                        <div class="flex justify-between items-center mt-3 text-sm">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" class="rounded text-primary">
+                                <span class="text-gray-600">تذكرني</span>
+                            </label>
+                            <a href="#" class="text-primary font-medium hover:underline">نسيت كلمة المرور؟</a>
+                        </div>
+                        <button type="submit" class="w-full bg-primary hover:bg-blue-800 text-white py-3 rounded-xl font-bold mt-5 transition shadow-lg">تسجيل الدخول</button>
+                    </form>
+                    
+                    <p class="text-center text-sm text-gray-500 mt-6">
+                        ليس لديك حساب؟ <button onclick="toggleAuthMode('signup')" class="text-primary font-bold hover:underline">إنشاء حساب جديد</button>
+                    </p>
+                </div>
+                
+                <!-- Signup Form -->
+                <div id="signupForm" class="form-section">
+                    <form onsubmit="event.preventDefault(); handleSignup();">
+                        <div class="space-y-3">
+                            <input type="text" placeholder="الاسم الكامل" required class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+                            <input type="email" placeholder="البريد الإلكتروني" required class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+                            <input type="tel" placeholder="رقم الهاتف" required class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+                            <input type="password" placeholder="كلمة المرور" required class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+                            <input type="password" placeholder="تأكيد كلمة المرور" required class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition">
+                        </div>
+                        <div class="flex items-center gap-2 mt-3 text-sm">
+                            <input type="checkbox" required class="rounded text-primary">
+                            <span class="text-gray-600">أوافق على <a href="#" class="text-primary hover:underline">الشروط والأحكام</a> و <a href="#" class="text-primary hover:underline">سياسة الخصوصية</a></span>
+                        </div>
+                        <button type="submit" class="w-full bg-primary hover:bg-blue-800 text-white py-3 rounded-xl font-bold mt-5 transition shadow-lg">إنشاء الحساب</button>
+                    </form>
+                    
+                    <p class="text-center text-sm text-gray-500 mt-6">
+                        لديك حساب بالفعل؟ <button onclick="toggleAuthMode('login')" class="text-primary font-bold hover:underline">تسجيل الدخول</button>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="fixed inset-0 bg-black/60 hidden z-[110] flex items-center justify-center backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl w-full max-w-lg relative shadow-2xl animate-fade-in">
+            <div class="bg-gray-50 p-4 border-b border-gray-100 flex justify-between items-center rounded-t-2xl">
+                <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                    <i class="fas fa-lock text-green-500"></i> إتمام الحجز الآمن
+                </h3>
+                <button onclick="closeModal('paymentModal')" class="text-gray-400 hover:text-red-500 transition"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6">
+                <div id="paymentSummary" class="bg-blue-50 p-4 rounded-xl border border-blue-100 mb-6 text-sm space-y-2"></div>
+                
+                <h4 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <i class="fas fa-credit-card text-primary"></i> اختر وسيلة الدفع:
+                </h4>
+                
+                <!-- Payment Options - Dynamic based on trip type -->
+                <div id="paymentOptions" class="grid grid-cols-2 gap-3 mb-6">
+                    <!-- Local Payment Options -->
+                    <label class="payment-option cursor-pointer border-2 border-transparent hover:border-green-500 rounded-xl p-4 flex flex-col items-center gap-3 transition bg-white shadow-sm has-[:checked]:border-green-600 has-[:checked]:bg-green-50">
+                        <input type="radio" name="payment" class="hidden" value="bankak" checked>
+                        <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-university text-green-600 text-xl"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-sm font-bold block">بنكك</span>
+                            <span class="text-[10px] text-gray-500">Bank of Khartoum</span>
+                        </div>
+                    </label>
+                    <label class="payment-option cursor-pointer border-2 border-transparent hover:border-orange-500 rounded-xl p-4 flex flex-col items-center gap-3 transition bg-white shadow-sm has-[:checked]:border-orange-600 has-[:checked]:bg-orange-50">
+                        <input type="radio" name="payment" class="hidden" value="fawry">
+                        <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-mobile-alt text-orange-600 text-xl"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-sm font-bold block">فوري</span>
+                            <span class="text-[10px] text-gray-500">SyberPay</span>
+                        </div>
+                    </label>
+                    <label class="payment-option cursor-pointer border-2 border-transparent hover:border-blue-800 rounded-xl p-4 flex flex-col items-center gap-3 transition bg-white shadow-sm has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50">
+                        <input type="radio" name="payment" class="hidden" value="visa">
+                        <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                            <i class="fab fa-cc-visa text-blue-800 text-2xl"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-sm font-bold block">Visa / Master</span>
+                            <span class="text-[10px] text-gray-500">دولي</span>
+                        </div>
+                    </label>
+                    <label class="payment-option cursor-pointer border-2 border-transparent hover:border-gray-400 rounded-xl p-4 flex flex-col items-center gap-3 transition bg-white shadow-sm has-[:checked]:border-gray-500 has-[:checked]:bg-gray-50">
+                        <input type="radio" name="payment" class="hidden" value="cash">
+                        <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-money-bill-wave text-gray-600 text-xl"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-sm font-bold block">نقداً</span>
+                            <span class="text-[10px] text-gray-500">الوكالة / المحطة</span>
+                        </div>
+                    </label>
+                </div>
+                
+                <!-- Payment Note -->
+                <div id="paymentNote" class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800 mb-6">
+                    <i class="fas fa-info-circle ml-1"></i> <span id="paymentNoteText">لرحلات السودان الداخلية: يمكنك الدفع عبر بنكك، فوري، أو نقداً عند الرحلة.</span>
+                </div>
+                
+                <button onclick="processPayment()" class="w-full bg-success hover:bg-green-700 text-white py-3.5 rounded-xl font-bold shadow-lg transition flex justify-center items-center gap-2">
+                    <span>تأكيد الحجز والدفع</span>
+                    <i class="fas fa-shield-alt text-sm"></i>
+                </button>
+                
+                <p class="text-[10px] text-center text-gray-400 mt-4 flex items-center justify-center gap-1">
+                    <i class="fas fa-lock"></i> معالج دفع آمن ومشفر • بياناتك محمية
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === Comprehensive Sudan Cities Database ===
+        const sudanCities = {
+            // البحر الأحمر
+            "PortSudan": { name: "بورتسودان", state: "البحر الأحمر", coords: [19.433, 37.233], hotels: ["كورال ريزورت", "الماسة", "دريم بيتش", "الشاطئ الذهبي"], desc: "عروس البحر الأحمر وبوابة السياحة البحرية" },
+            "Tokar": { name: "طوكر", state: "البحر الأحمر", coords: [19.117, 37.583], hotels: ["فندق طوكر التراثي", "استراحة الزراف", "نزل البساتين"], desc: "مدينة التاريخ والبساتين الخضراء" },
+            "Halayeb": { name: "حلايب", state: "مثلث حلايب", coords: [22.133, 36.633], hotels: ["نزل حلايب السياحي", "استراحة الشاطئ", "مخيمات الصحراء"], desc: "أقصى مثلث حلايب، شواطئ بكرية طبيعية" },
+            "Shalateen": { name: "شلاتين", state: "مناطق حدودية", coords: [23.150, 35.600], hotels: ["استراحة شلاتين", "نزل النوبة", "مخيمات جبل علبة"], desc: "طبيعة خلابة بين الجبل والبحر الأحمر" },
+            "Suakin": { name: "سواكن", state: "البحر الأحمر", coords: [19.100, 37.333], hotels: ["بيت الضيافة التراثي", "فندق الميناء"], desc: "المدينة الأثرية القديمة على ساحل البحر" },
+            "Sinkat": { name: "سنكات", state: "البحر الأحمر", coords: [19.183, 37.017], hotels: ["استراحة سنكات"], desc: "مدينة زراعية في قلب البحر الأحمر" },
+            "Haya": { name: "هيا", state: "البحر الأحمر", coords: [18.800, 37.150], hotels: ["نزل هيا"], desc: "منطقة ساحلية هادئة" },
+            
+            // كسلا والقضارف
+            "Kassala": { name: "كسلا", state: "كسلا", coords: [15.450, 36.400], hotels: ["تاجوج", "القاش", "جبل مرة", "التاكا"], desc: "جبال التاكا ومكان التقاء الثقافات" },
+            "Hamashkoreib": { name: "حماشكوريب", state: "كسلا", coords: [15.600, 36.200], hotels: ["استراحة حماشكوريب"], desc: "منطقة زراعية خصبة" },
+            "Aroma": { name: "أروما", state: "كسلا", coords: [15.200, 36.600], hotels: ["نزل أروما"], desc: "بلدة هادئة قرب الحدود" },
+            "Gedaref": { name: "القضارف", state: "القضارف", coords: [14.033, 35.383], hotels: ["الفندق السياحي", "الحفاير", "السافنا"], desc: "سلة غذاء السودان وطبيعة السافنا" },
+            "Al-Faw": { name: "الفو", state: "القضارف", coords: [14.200, 35.100], hotels: ["استراحة الفو"], desc: "منطقة زراعية" },
+            "Al-Hawata": { name: "الحواطة", state: "القضارف", coords: [13.900, 35.500], hotels: ["نزل الحواطة"], desc: "بلدة ريفية" },
+            
+            // الخرطوم والوسط
+            "Khartoum": { name: "الخرطوم", state: "الخرطوم", coords: [15.588, 32.553], hotels: ["كورنثيا", "غراند هوليداي", "راديسون بلو", "تاج"], desc: "العاصمة والمركز الثقافي والتجاري" },
+            "Omdurman": { name: "أم درمان", state: "الخرطوم", coords: [15.644, 32.477], hotels: ["فندق السلام", "أكاريت", "الصحافة"], desc: "مدينة التراث والأسواق الشعبية" },
+            "KhartoumNorth": { name: "الخرطوم بحري", state: "الخرطوم", coords: [15.617, 32.533], hotels: ["البحري الدولي", "النيل"], desc: "الضفة الشمالية للنيل" },
+            "SharqAlNil": { name: "شرق النيل", state: "الخرطوم", coords: [15.550, 32.600], hotels: ["شرق النيل ريزيدنس"], desc: "الضفة الشرقية الحديثة" },
+            "WadMadani": { name: "ود مدني", state: "الجزيرة", coords: [14.400, 33.517], hotels: ["الجزيرة الدولي", "السلام", "المناقل"], desc: "قلب الزراعة ومشروع الجزيرة" },
+            "Al-Kamleen": { name: "الكاملين", state: "الجزيرة", coords: [14.300, 33.400], hotels: ["استراحة الكاملين"], desc: "بلدة زراعية" },
+            "Al-Managil": { name: "المناقل", state: "الجزيرة", coords: [14.083, 33.083], hotels: ["فندق المناقل"], desc: "مركز زراعي مهم" },
+            "Al-Hasaheesa": { name: "الحصاحيصا", state: "الجزيرة", coords: [14.250, 33.200], hotels: ["نزل الحصاحيصا"], desc: "منطقة زراعية" },
+            "Sennar": { name: "سنار", state: "سنار", coords: [13.550, 33.617], hotels: ["سنار الوطني", "سد سنار"], desc: "مدينة سد سنار التاريخي" },
+            "Singa": { name: "سنجة", state: "سنار", coords: [13.183, 33.350], hotels: ["سنجة الدولي"], desc: "قرب سد سنار والمناطق الزراعية" },
+            "Ad-Damazin": { name: "الدمازين", state: "النيل الأزرق", coords: [11.783, 34.350], hotels: ["الرصاص", "سنار", "الروصيرص"], desc: "شاطئ النيل الأزرق وسد الروصيرص" },
+            "Ar-Rusayris": { name: "الروصيرص", state: "النيل الأزرق", coords: [11.900, 34.300], hotels: ["فندق الروصيرص"], desc: "منطقة سد الروصيرص" },
+            "Kurumuk": { name: "كرومك", state: "النيل الأزرق", coords: [11.400, 34.500], hotels: ["استراحة كرومك"], desc: "بلدة حدودية" },
+            
+            // الشمال والنيل
+            "Dongola": { name: "دنقلا", state: "الشمالية", coords: [19.167, 30.483], hotels: ["دلقة", "النخيل", "مروي"], desc: "عاصمة الولاية وعراقة النوبة" },
+            "WadiHalfa": { name: "وادي حلفا", state: "الشمالية", coords: [21.800, 31.333], hotels: ["فندق وادي حلفا"], desc: "أقصى شمال السودان على بحيرة ناصر" },
+            "Merowe": { name: "مروي", state: "الشمالية", coords: [18.467, 31.817], hotels: ["مروي بالاس", "نزل الهرم", "كريمة"], desc: "أهرامات مروي والتراث النوبي" },
+            "Karima": { name: "كريمة", state: "الشمالية", coords: [18.533, 31.833], hotels: ["فندق كريمة"], desc: "قرب أهرامات النوري" },
+            "AbuHamad": { name: "أبو حمد", state: "نهر النيل", coords: [17.867, 33.283], hotels: ["استراحة أبو حمد"], desc: "صحراء بيوضة وعربات الجمل" },
+            "Atbara": { name: "عطبرة", state: "نهر النيل", coords: [17.700, 33.983], hotels: ["السكة حديد", "الموردة", "النيل"], desc: "مدينة الحديد والنار ومحطة السكك" },
+            "Shendi": { name: "شندي", state: "نهر النيل", coords: [16.700, 33.433], hotels: ["فندق شندي"], desc: "مدينة تجارية على النيل" },
+            "EdDueim": { name: "الدويم", state: "النيل الأبيض", coords: [14.000, 32.367], hotels: ["استراحة الدويم"], desc: "مدينة التعليم والعلماء" },
+            "Kosti": { name: "كوستي", state: "النيل الأبيض", coords: [13.167, 32.667], hotels: ["كوستي الدولي", "النيل الأبيض"], desc: "ملتقى النيلين الأبيض والأزرق" },
+            "Rabak": { name: "ربك", state: "النيل الأبيض", coords: [13.183, 32.733], hotels: ["الفندق السياحي"], desc: "الصناعة والتجارة" },
+            
+            // دارفور وكردفان
+            "ElFasher": { name: "الفاشر", state: "شمال دارفور", coords: [13.633, 25.350], hotels: ["الفاشر الدولي", "جبل مرة", "السافنا"], desc: "بوابة جبل مرة السياحية" },
+            "Kutum": { name: "كتم", state: "شمال دارفور", coords: [14.233, 24.800], hotels: ["استراحة كتم"], desc: "منطقة جبلية" },
+            "Nyala": { name: "نيالا", state: "جنوب دارفور", coords: [12.050, 24.883], hotels: ["نيالا بالاس", "السلام", "دارفور"], desc: "تنوع ثقافي كبير في دارفور" },
+            "Kas": { name: "كاس", state: "جنوب دارفور", coords: [11.600, 24.900], hotels: ["نزل كاس"], desc: "بلدة في جنوب دارفور" },
+            "Geneina": { name: "الجنينة", state: "غرب دارفور", coords: [13.450, 22.450], hotels: ["الجنينة السياحي", "غرب دارفور"], desc: "أقصى غرب السودان قرب تشاد" },
+            "Zalingei": { name: "زالنجي", state: "وسط دارفور", coords: [12.900, 23.467], hotels: ["فندق زالنجي"], desc: "عاصمة وسط دارفور" },
+            "ElObeid": { name: "الأبيض", state: "شمال كردفان", coords: [13.183, 30.217], hotels: ["الكوة", "السلام", "كردفان"], desc: "عاصمة كردفان وقصة المطرية" },
+            "UmmRuwaba": { name: "أم روابة", state: "شمال كردفان", coords: [13.400, 31.200], hotels: ["استراحة أم روابة"], desc: "منطقة زراعية" },
+            "ElNahud": { name: "النهود", state: "غرب كردفان", coords: [12.700, 28.383], hotels: ["فندق النهود"], desc: "عاصمة غرب كردفان" },
+            "Babanusa": { name: "بابنوسة", state: "غرب كردفان", coords: [12.667, 29.000], hotels: ["نزل بابنوسة"], desc: "بلدة في غرب كردفان" },
+            "Kadugli": { name: "كادقلي", state: "جنوب كردفان", coords: [11.017, 29.717], hotels: ["كادقلي الدولي", "جبال النوبة"], desc: "عاصمة جنوب كردفان وجبال النوبة" },
+            "Dilling": { name: "الدلنج", state: "جنوب كردفان", coords: [11.317, 30.383], hotels: ["فندق الدلنج"], desc: "مدينة في جبال النوبة" }
+        };
+
+        // Mock Transport & Hotels Data
+        const internalTrips = [
+            { from: "Khartoum", to: "PortSudan", price: 25000, type: "VIP Bus", duration: "10h", img: "https://images.unsplash.com/photo-1544983058-295325c74f9e?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+            { from: "Khartoum", to: "Tokar", price: 30000, type: "Bus + Train", duration: "12h", img: "https://images.unsplash.com/photo-1548018568-18c7c91983a6?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+            { from: "PortSudan", to: "Halayeb", price: 15000, type: "Coastal Bus", duration: "5h", img: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+            { from: "Khartoum", to: "Geneina", price: 45000, type: "Flight/VIP", duration: "2h/18h", img: "https://images.unsplash.com/photo-1533036662701-9f20108920bc?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+            { from: "Khartoum", to: "Merowe", price: 20000, type: "Tourism Bus", duration: "6h", img: "https://images.unsplash.com/photo-1599940824399-b87987ce179a?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+            { from: "Khartoum", to: "Kassala", price: 18000, type: "Express Bus", duration: "7h", img: "https://images.unsplash.com/photo-1589553416260-f586c8f1514f?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" }
+        ];
+
+        let currentMap = null;
+        let searchMode = 'all';
+        let currentUser = null;
+
+        // === Initialization ===
+        document.addEventListener('DOMContentLoaded', () => {
+            updateClock();
+            setInterval(updateClock, 60000);
+            initMap();
+            renderInternalTrips();
+            updateUSDRate();
+        });
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString('ar-SD', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function updateUSDRate() {
+            // Mock rate - in real app, fetch from API
+            const rate = 600 + Math.floor(Math.random() * 20);
+            document.getElementById('usd-rate').innerText = rate;
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobileMenu').classList.toggle('hidden');
+        }
+
+        function setSearchMode(mode) {
+            searchMode = mode;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('text-primary', 'bg-white', 'shadow-sm');
+                btn.classList.add('text-gray-500', 'hover:bg-gray-50');
+            });
+            const activeBtn = document.getElementById(`tab-${mode}`);
+            activeBtn.classList.remove('text-gray-500', 'hover:bg-gray-50');
+            activeBtn.classList.add('text-primary', 'bg-white', 'shadow-sm');
+        }
+
+        function quickSearch(from, to) {
+            document.getElementById('searchFrom').value = from;
+            document.getElementById('searchTo').value = to;
+            performSmartSearch();
+        }
+
+        function performSmartSearch() {
+            const from = document.getElementById('searchFrom').value;
+            const to = document.getElementById('searchTo').value;
+            
+            if(!from || !to) {
+                alert('يرجى اختيار مدينة المغادرة والوجهة');
+                return;
+            }
+            
+            // Scroll to results
+            document.getElementById('internal-trips').scrollIntoView({ behavior: 'smooth' });
+            
+            // Show loading animation
+            const container = document.getElementById('internal-cards');
+            container.innerHTML = '<div class="col-span-full text-center py-10"><i class="fas fa-spinner fa-spin text-4xl text-primary"></i><p class="mt-3 text-gray-500">جاري البحث عن أفضل العروض...</p></div>';
+            
+            setTimeout(() => {
+                renderInternalTrips(from, to);
+            }, 1200);
+        }
+
+        // === Map Initialization ===
+        function initMap() {
+            if(currentMap) currentMap.remove();
+            
+            currentMap = L.map('map-container').setView([15.5, 32.5], 6);
+            
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(currentMap);
+            
+            // Add markers for major cities
+            Object.entries(sudanCities).forEach(([key, city]) => {
+                const marker = L.marker(city.coords).addTo(currentMap);
+                marker.bindPopup(`
+                    <div class="p-2 min-w-[200px]">
+                        <h4 class="font-bold text-primary">${city.name}</h4>
+                        <p class="text-xs text-gray-500 mb-2">${city.state}</p>
+                        <p class="text-xs mb-2">${city.desc}</p>
+                        <button onclick="focusCity('${key}')" class="text-xs bg-primary text-white px-3 py-1 rounded">استكشف</button>
+                    </div>
+                `);
+            });
+        }
+
+        function focusCity(cityKey) {
+            const city = sudanCities[cityKey];
+            if(city && currentMap) {
+                currentMap.setView(city.coords, 10);
+                // Find and open popup
+                currentMap.eachLayer(layer => {
+                    if(layer.getPopup && layer.getPopup() && layer.getPopup().getContent().includes(city.name)) {
+                        layer.openPopup();
+                    }
+                });
+            }
+        }
+
+        // === Render Internal Trips ===
+        function renderInternalTrips(filterFrom = null, filterTo = null) {
+            const container = document.getElementById('internal-cards');
+            container.innerHTML = '';
+            
+            let trips = internalTrips;
+            if(filterFrom && filterTo) {
+                trips = internalTrips.filter(t => 
+                    t.from.toLowerCase().includes(filterFrom.toLowerCase()) || 
+                    t.to.toLowerCase().includes(filterTo.toLowerCase())
+                );
+            }
+            
+            if(trips.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-center py-10 text-gray-500">لا توجد رحلات متاحة حالياً لهذا المسار. جرب مساراً آخر.</div>';
+                return;
+            }
+            
+            trips.forEach(trip => {
+                const fromCity = sudanCities[trip.from];
+                const toCity = sudanCities[trip.to];
+                
+                const card = `
+                    <div class="bg-white rounded-2xl shadow-md overflow-hidden card-hover border border-gray-100">
+                        <div class="relative h-40">
+                            <img src="${trip.img}" class="w-full h-full object-cover" alt="${toCity?.name || trip.to}">
+                            <div class="absolute top-3 right-3 bg-white/90 px-2 py-1 rounded-lg text-xs font-bold shadow flex items-center gap-1">
+                                <i class="fas fa-bus text-sudanGreen"></i> ${trip.type}
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <div>
+                                    <h4 class="font-bold text-sm">${fromCity?.name || trip.from} → ${toCity?.name || trip.to}</h4>
+                                    <p class="text-xs text-gray-500">${toCity?.state || ''}</p>
+                                </div>
+                                <div class="text-left">
+                                    <div class="text-lg font-bold text-primary">${trip.price.toLocaleString()} <span class="text-xs text-gray-400 font-normal">SDG</span></div>
+                                    <p class="text-[10px] text-gray-400">${trip.duration}</p>
+                                </div>
+                            </div>
+                            
+                            ${toCity?.hotels ? `
+                            <div class="mb-3 p-2 bg-gray-50 rounded-lg">
+                                <p class="text-[10px] text-gray-500 mb-1">فنادق مقترحة في ${toCity.name}:</p>
+                                <div class="flex flex-wrap gap-1">
+                                    ${toCity.hotels.slice(0, 3).map(h => `<span class="text-[9px] bg-white border border-gray-200 px-2 py-0.5 rounded">${h}</span>`).join('')}
+                                </div>
+                            </div>` : ''}
+                            
+                            <div class="flex justify-between items-center pt-3 border-t border-gray-100">
+                                <div class="flex gap-1">
+                                    <span class="payment-badge payment-local"><i class="fas fa-mobile-alt"></i> بنكك</span>
+                                    <span class="payment-badge payment-local"><i class="fas fa-wallet"></i> فوري</span>
+                                </div>
+                                <button onclick="openPayment('${fromCity?.name || trip.from} → ${toCity?.name || trip.to}', '${trip.price.toLocaleString()} SDG', 'local')" class="text-xs bg-primary text-white px-4 py-2 rounded-xl font-bold hover:bg-blue-800 transition">احجز</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += card;
+            });
+        }
+
+        // === Authentication Functions ===
+        function openAuthModal() {
+            document.getElementById('authModal').classList.remove('hidden');
+            // Reset to login form by default
+            toggleAuthMode('login');
+        }
+
+        function toggleAuthMode(mode) {
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            const authTitle = document.getElementById('authTitle');
+            const authDesc = document.getElementById('authDesc');
+            
+            if(mode === 'signup') {
+                loginForm.classList.remove('active');
+                signupForm.classList.add('active');
+                authTitle.innerText = 'إنشاء حساب جديد';
+                authDesc.innerText = 'انضم إلينا واستمتع بتجربة سفر فريدة';
+            } else {
+                signupForm.classList.remove('active');
+                loginForm.classList.add('active');
+                authTitle.innerText = 'مرحباً بك في سافر';
+                authDesc.innerText = 'سجل دخولك لحجز رحلاتك، حفظ المفضلة، وتتبع حجوزاتك';
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function simulateGoogleLogin() {
+            // In real app: google.accounts.id.initialize()
+            currentUser = {
+                name: "مسافر كريم",
+                email: "user@gmail.com",
+                photo: "https://ui-avatars.com/api/?name=مسافر+كريم&background=008f5d&color=fff"
+            };
+            
+            document.getElementById('authBtn').innerHTML = `
+                <img src="${currentUser.photo}" class="w-7 h-7 rounded-full border-2 border-white shadow">
+                <span class="hidden sm:inline">${currentUser.name}</span>
+            `;
+            document.getElementById('authText').innerText = "حسابي";
+            
+            closeModal('authModal');
+            alert(`✅ تم تسجيل الدخول بنجاح!\nمرحباً بك يا ${currentUser.name}\n\nالآن يمكنك: \n• حفظ الرحلات المفضلة \n• تتبع الحجوزات \n• جمع نقاط الولاء`);
+        }
+
+        function handleEmailLogin() {
+            alert('✅ تم تسجيل الدخول بنجاح! (محاكاة)');
+            closeModal('authModal');
+        }
+
+        function handleSignup() {
+            alert('✅ تم إنشاء الحساب بنجاح!\n🎉 مرحباً بك في عائلة سافر\n\nيمكنك الآن تسجيل الدخول والبدء في حجز رحلاتك.');
+            toggleAuthMode('login');
+        }
+
+        function toggleLanguage() {
+            alert('🌐 سيتم إضافة دعم اللغة الإنجليزية قريباً!');
+        }
+
+        // === Payment System ===
+        let currentPaymentType = 'local';
+        
+        function openPayment(item, price, type) {
+            currentPaymentType = type;
+            
+            document.getElementById('paymentSummary').innerHTML = `
+                <div class="flex justify-between border-b pb-2 mb-2 border-blue-200">
+                    <span class="text-gray-500">الخدمة:</span>
+                    <span class="font-bold text-slate-800">${item}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">الإجمالي:</span>
+                    <span class="font-bold text-primary text-lg">${price}</span>
+                </div>
+            `;
+            
+            // Update payment options based on trip type
+            const optionsContainer = document.getElementById('paymentOptions');
+            const noteText = document.getElementById('paymentNoteText');
+            
+            if(type === 'international') {
+                // Show only international options
+                optionsContainer.innerHTML = `
+                    <label class="payment-option cursor-pointer border-2 border-blue-600 rounded-xl p-4 flex flex-col items-center gap-3 transition bg-blue-50 shadow-sm col-span-2">
+                        <input type="radio" name="payment" class="hidden" value="visa" checked>
+                        <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                            <i class="fab fa-cc-visa text-blue-800 text-2xl"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-sm font-bold block">Visa / MasterCard</span>
+                            <span class="text-[10px] text-gray-500">الدفع الآمن بالدولار</span>
+                        </div>
+                    </label>
+                `;
+                noteText.innerHTML = '<i class="fas fa-globe ml-1"></i> للرحلات الخارجية: الدفع متاح فقط عبر فيزا/ماستركارد بالدولار الأمريكي وفقاً للأنظمة الدولية.';
+                document.getElementById('paymentNote').className = "bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800 mb-6";
+            } else {
+                // Show local options
+                optionsContainer.innerHTML = `
+                    <label class="payment-option cursor-pointer border-2 border-transparent hover:border-green-500 rounded-xl p-4 flex flex-col items-center gap-3 transition bg-white shadow-sm has-[:checked]:border-green-600 has-[:checked]:bg-green-50">
+                        <input type="radio" name="payment" class="hidden" value="bankak" checked>
+                        <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-university text-green-600 text-xl"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-sm font-bold block">بنكك</span>
+                            <span class="text-[10px] text-gray-500">Bank of Khartoum</span>
+                        </div>
+                    </label>
+                    <label class="payment-option cursor-pointer border-2 border-transparent hover:border-orange-500 rounded-xl p-4 flex flex-col items-center gap-3 transition bg-white shadow-sm has-[:checked]:border-orange-600 has-[:checked]:bg-orange-50">
+                        <input type="radio" name="payment" class="hidden" value="fawry">
+                        <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-mobile-alt text-orange-600 text-xl"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-sm font-bold block">فوري</span>
+                            <span class="text-[10px] text-gray-500">SyberPay</span>
+                        </div>
+                    </label>
+                    <label class="payment-option cursor-pointer border-2 border-transparent hover:border-blue-800 rounded-xl p-4 flex flex-col items-center gap-3 transition bg-white shadow-sm has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50">
+                        <input type="radio" name="payment" class="hidden" value="visa">
+                        <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                            <i class="fab fa-cc-visa text-blue-800 text-2xl"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-sm font-bold block">Visa / Master</span>
+                            <span class="text-[10px] text-gray-500">للدفع الدولي</span>
+                        </div>
+                    </label>
+                    <label class="payment-option cursor-pointer border-2 border-transparent hover:border-gray-400 rounded-xl p-4 flex flex-col items-center gap-3 transition bg-white shadow-sm has-[:checked]:border-gray-500 has-[:checked]:bg-gray-50">
+                        <input type="radio" name="payment" class="hidden" value="cash">
+                        <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-money-bill-wave text-gray-600 text-xl"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-sm font-bold block">نقداً</span>
+                            <span class="text-[10px] text-gray-500">الوكالة / المحطة</span>
+                        </div>
+                    </label>
+                `;
+                noteText.innerHTML = '<i class="fas fa-info-circle ml-1"></i> لرحلات السودان الداخلية: يمكنك الدفع عبر بنكك، فوري، أو نقداً عند الرحلة.';
+                document.getElementById('paymentNote').className = "bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800 mb-6";
+            }
+            
+            document.getElementById('paymentModal').classList.remove('hidden');
+        }
+
+        function processPayment() {
+            const selected = document.querySelector('input[name="payment"]:checked')?.value;
+            const btn = document.querySelector('#paymentModal button[onclick="processPayment()"]');
+            const originalText = btn.innerHTML;
+            
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري المعالجة الآمنة...';
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                let message = '✅ تم الحجز بنجاح! 🎉\n';
+                message += 'تم إرسال تفاصيل الحجز إلى بريدك الإلكتروني.\n\n';
+                
+                if(currentPaymentType === 'local') {
+                    if(selected === 'bankak') message += '💚 سيتم خصم المبلغ عبر تطبيق بنكك خلال دقائق.';
+                    else if(selected === 'fawry') message += '📱 تم إنشاء رمز دفع فوري، يرجى إتمام الدفع خلال 15 دقيقة.';
+                    else if(selected === 'cash') message += '💵 يرجى الحضور إلى الوكالة/المحطة لإتمام الدفع النقدي واستلام التذكرة.';
+                } else {
+                    message += '💳 تم خصم المبلغ بعملة الدولار عبر بوابة الدفع الآمنة.';
+                }
+                
+                alert(message);
+                closeModal('paymentModal');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }, 2500);
+        }
+
+        // Close modals on outside click
+        window.onclick = function(event) {
+            if(event.target.classList.contains('fixed')) {
+                event.target.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
